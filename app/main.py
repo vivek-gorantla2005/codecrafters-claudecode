@@ -36,30 +36,32 @@ def main():
         },
     }
 
+    messages = [{"role": "user", "content": args.p}]
+
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
+        messages=messages,
         tools=[read_tool],
     )
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+    while True:
+        message = chat.choices[0].message
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+        if message.tool_calls:
+            tool_call = message.tool_calls[0]
+            if tool_call.function.name=="Read":
+                arguments = json.loads(tool_call.function.arguments)
+                file_path = arguments.get("file_path")
+                with open(file_path, "r") as f:
+                    contents = f.read()
+                print(contents, end="")
+        else:
+            if message.content:
+                print(message.content)
+                messages.append({"role": "assistant", "content": chat.choices[0].message.content})
+    
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
-
-    message = chat.choices[0].message
-    if message.tool_calls:
-        tool_call = message.tool_calls[0]
-        if tool_call.function.name=="Read":
-            arguments = json.loads(tool_call.function.arguments)
-            file_path = arguments.get("file_path")
-            with open(file_path, "r") as f:
-                contents = f.read()
-            print(contents, end="")
-    else:
-        if message.content:
-            print(message.content)
 
 
 
