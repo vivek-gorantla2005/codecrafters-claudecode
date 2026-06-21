@@ -38,16 +38,20 @@ def main():
 
     messages = [{"role": "user", "content": args.p}]
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=messages,
-        tools=[read_tool],
-    )
-
     while True:
-        message = chat.choices[0].message
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=[read_tool]
+        )
+
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
+        
+        message = chat.choices[0].message
+
+        messages.append(message)
+
         if message.tool_calls:
             tool_call = message.tool_calls[0]
             if tool_call.function.name=="Read":
@@ -55,12 +59,17 @@ def main():
                 file_path = arguments.get("file_path")
                 with open(file_path, "r") as f:
                     contents = f.read()
-                print(contents, end="")
+
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "name": "Read",
+                    "content": contents
+                })
         else:
             if message.content:
                 print(message.content)
-                messages.append({"role": "assistant", "content": chat.choices[0].message.content})
-    
+            break
 
 
 
