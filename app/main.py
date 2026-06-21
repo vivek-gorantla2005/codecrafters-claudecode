@@ -57,12 +57,31 @@ def main():
             },
         },
     }
+    
+    command_tool = {
+        "type": "function",
+        "function":{
+            "name":"Bash",
+            "description":"Run a bash command",
+            "parameters":{
+                "type":"object",
+                "required":["command"],
+                "properties":{
+                    "command":{
+                        "type":"string",
+                        "description":"The bash command to run"
+                    }
+                }
+            }
+
+        }
+    }
 
     messages = [{"role": "user", "content": args.p}]
 
     while True:
         chat = client.chat.completions.create(
-            model="anthropic/claude-haiku-4.5", messages=messages, tools=[read_tool, write_tool]
+            model="anthropic/claude-haiku-4.5", messages=messages, tools=[read_tool, write_tool, command_tool]
         )
 
         if not chat.choices or len(chat.choices) == 0:
@@ -85,6 +104,11 @@ def main():
                     file_path = arguments.get("file_path")
                     with open(file_path, "r") as f:
                         contents = f.read()
+                if tool_call.function.name == "Bash":
+                    arguments = json.loads(tool_call.function.arguments)
+                    command = arguments.get("command")
+                    result = os.popen(command).read()
+                    contents = result
 
                 messages.append(
                     {
