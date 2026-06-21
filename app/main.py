@@ -36,42 +36,68 @@ def main():
         },
     }
 
+    write_tool = {
+        "type": "function",
+        "function": {
+            "name": "Write",
+            "description": "Write content to a file",
+            "parameters": {
+                "type": "object",
+                "required": ["file_path", "content"],
+                "properties": {
+                    "file_path": {
+                        "type": "string",
+                        "description": "The path of the file to write to",
+                    },
+                    "content": {
+                        "type": "string",
+                        "description": "The content to write to the file",
+                    },
+                },
+            },
+        },
+    }
+
     messages = [{"role": "user", "content": args.p}]
 
     while True:
         chat = client.chat.completions.create(
-            model="anthropic/claude-haiku-4.5",
-            messages=messages,
-            tools=[read_tool]
+            model="anthropic/claude-haiku-4.5", messages=messages, tools=[read_tool, write_tool]
         )
 
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
-        
+
         message = chat.choices[0].message
 
         messages.append(message)
 
         if message.tool_calls:
-            tool_call = message.tool_calls[0]
-            if tool_call.function.name=="Read":
-                arguments = json.loads(tool_call.function.arguments)
-                file_path = arguments.get("file_path")
-                with open(file_path, "r") as f:
-                    contents = f.read()
+            for tool_call in message.tool_calls:
+                if tool_call.function.name == "Write":
+                    arguments = json.loads(tool_call.function.arguments)
+                    file_path = arguments.get("file_path")
+                    content = arguments.get("content")
+                    with open(file_path, "w") as f:
+                        f.write(content)
+                if tool_call.function.name == "Read":
+                    arguments = json.loads(tool_call.function.arguments)
+                    file_path = arguments.get("file_path")
+                    with open(file_path, "r") as f:
+                        contents = f.read()
 
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": tool_call.id,
-                    "name": "Read",
-                    "content": contents
-                })
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "name": "Read",
+                        "content": contents,
+                    }
+                )
         else:
             if message.content:
                 print(message.content)
             break
-
-
 
 
 if __name__ == "__main__":
