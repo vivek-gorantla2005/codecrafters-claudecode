@@ -48,8 +48,16 @@ def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    if "tool_calls" not in chat.choices[0].message:
+        print(chat.choices[0].message.content)
+    else:
+        tool_calls = chat.choices[0].message.tool_calls
+        for tool_call in tool_calls:
+            if tool_call.tool_name == "Read":
+                file_path = tool_call.arguments["file_path"]
+                with open(file_path, "r") as f:
+                    contents = f.read()
+                print(contents)
 
 
 if __name__ == "__main__":
