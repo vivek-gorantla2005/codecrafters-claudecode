@@ -50,7 +50,7 @@ def main():
         
         message = chat.choices[0].message
 
-        messages.append(message)
+        messages.append({"role": "assistant", "content": message.content})
 
         if message.tool_calls:
             tool_call = message.tool_calls[0]
